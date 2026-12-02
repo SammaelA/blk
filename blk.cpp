@@ -1762,7 +1762,8 @@ void Block::set_block(const std::string &name, const Block *bl)
   Block::Value val;
   val.type = Block::ValueType::BLOCK;
   val.bl = new Block();
-  val.bl->copy(bl);
+  if (bl)
+    val.bl->copy(bl);
   set_value(name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<double> &_values)
