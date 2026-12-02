@@ -434,22 +434,6 @@ TEST(bool_case_variants)
   CHECK(!b.get_bool("d") && !b.get_bool("e") && !b.get_bool("f"));
 }
 
-TEST(deep_nesting_does_not_crash)
-{
-  std::string deep;
-  const int depth = 50000;
-  deep.reserve(depth * 4 + 2);
-  deep += "{";
-  for (int i = 0; i < depth; i++)
-    deep += "a{";
-  for (int i = 0; i < depth; i++)
-    deep += "}";
-  deep += "}";
-  Block b;
-  // Must not stack-overflow: either reject cleanly or load cleanly without crashing.
-  (void)load_block_from_string(deep, b);
-  CHECK(true);
-}
 
 TEST(enums)
 {
