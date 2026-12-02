@@ -1125,8 +1125,9 @@ bool Block::get_arr(int id, std::vector<unsigned short> &_values, bool replace) 
 }
 bool Block::get_arr(int id, std::vector<std::string> &_values, bool replace) const
 {
-  if (id >= 0 && id < size() && values[id].type == Block::ValueType::ARRAY && values[id].a &&
-      (values[id].a->type == STRING))
+  if (id >= 0 && id < size() && 
+      values[id].type == Block::ValueType::ARRAY && values[id].a &&
+      (values[id].a->type == STRING || values[id].a->values.empty()))
   {
     if (replace)
       _values.clear();
@@ -1530,12 +1531,30 @@ void Block::add_enum(const std::string &name, const std::string &type_name, unsi
   val.ev.val_id = val_it->second;
   add_value(name, val);
 }
+static void add_value_owned(Block &b, const std::string &name, const Block::Value &value)
+{
+  b.values.push_back(value);
+  b.names.push_back(name);
+}
+static void set_value_owned(Block &b, const std::string &name, const Block::Value &value)
+{
+  int id = b.get_id(name);
+  if (id >= 0)
+  {
+    b.values[id].clear();
+    b.values[id].~Value();
+    new (&b.values[id]) Block::Value(value);
+  }
+  else
+    add_value_owned(b, name, value);
+}
+
 void Block::add_string(const std::string &name, const std::string &base_val)
 {
   Block::Value val;
   val.type = Block::ValueType::STRING;
   val.s = new std::string(base_val);
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_block(const std::string &name, const Block *bl)
 {
@@ -1545,7 +1564,7 @@ void Block::add_block(const std::string &name, const Block *bl)
   val.bl = new Block();
   if (bl != nullptr)
     val.bl->copy(bl);
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_arr(const std::string &name, const std::vector<double> &_values)
 {
@@ -1560,7 +1579,7 @@ void Block::add_arr(const std::string &name, const std::vector<double> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_arr(const std::string &name, const std::vector<float> &_values)
 {
@@ -1575,7 +1594,7 @@ void Block::add_arr(const std::string &name, const std::vector<float> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_arr(const std::string &name, const std::vector<int> &_values)
 {
@@ -1590,7 +1609,7 @@ void Block::add_arr(const std::string &name, const std::vector<int> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_arr(const std::string &name, const std::vector<unsigned> &_values)
 {
@@ -1605,7 +1624,7 @@ void Block::add_arr(const std::string &name, const std::vector<unsigned> &_value
     av.d = d;
     val.a->values.push_back(av);
   }
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_arr(const std::string &name, const std::vector<short> &_values)
 {
@@ -1620,7 +1639,7 @@ void Block::add_arr(const std::string &name, const std::vector<short> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_arr(const std::string &name, const std::vector<unsigned short> &_values)
 {
@@ -1635,7 +1654,7 @@ void Block::add_arr(const std::string &name, const std::vector<unsigned short> &
     av.d = d;
     val.a->values.push_back(av);
   }
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 void Block::add_arr(const std::string &name, const std::vector<std::string> &_values)
 {
@@ -1650,7 +1669,7 @@ void Block::add_arr(const std::string &name, const std::vector<std::string> &_va
     av.s = new std::string(str);
     val.a->values.push_back(av);
   }
-  add_value(name, val);
+  add_value_owned(*this, name, val);
 }
 
 void Block::set_bool(const std::string &name, bool base_val)
@@ -1755,7 +1774,7 @@ void Block::set_string(const std::string &name, const std::string &base_val)
   Block::Value val;
   val.type = Block::ValueType::STRING;
   val.s = new std::string(base_val);
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_block(const std::string &name, const Block *bl)
 {
@@ -1764,7 +1783,7 @@ void Block::set_block(const std::string &name, const Block *bl)
   val.bl = new Block();
   if (bl)
     val.bl->copy(bl);
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<double> &_values)
 {
@@ -1779,7 +1798,7 @@ void Block::set_arr(const std::string &name, const std::vector<double> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<float> &_values)
 {
@@ -1794,7 +1813,7 @@ void Block::set_arr(const std::string &name, const std::vector<float> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<int> &_values)
 {
@@ -1809,7 +1828,7 @@ void Block::set_arr(const std::string &name, const std::vector<int> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<unsigned> &_values)
 {
@@ -1824,7 +1843,7 @@ void Block::set_arr(const std::string &name, const std::vector<unsigned> &_value
     av.d = d;
     val.a->values.push_back(av);
   }
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<short> &_values)
 {
@@ -1839,7 +1858,7 @@ void Block::set_arr(const std::string &name, const std::vector<short> &_values)
     av.d = d;
     val.a->values.push_back(av);
   }
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<unsigned short> &_values)
 {
@@ -1854,7 +1873,7 @@ void Block::set_arr(const std::string &name, const std::vector<unsigned short> &
     av.d = d;
     val.a->values.push_back(av);
   }
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 void Block::set_arr(const std::string &name, const std::vector<std::string> &_values)
 {
@@ -1869,7 +1888,7 @@ void Block::set_arr(const std::string &name, const std::vector<std::string> &_va
     av.s = new std::string(str);
     val.a->values.push_back(av);
   }
-  set_value(name, val);
+  set_value_owned(*this, name, val);
 }
 std::string Block::get_name(int id) const
 {
@@ -1877,18 +1896,16 @@ std::string Block::get_name(int id) const
 }
 void Block::add_value(const std::string &name, const Block::Value &value)
 {
-  values.push_back(value);
+  Block::Value copied;
+  copied.copy(value);
+  values.push_back(copied);
   names.push_back(name);
 }
 void Block::set_value(const std::string &name, const Block::Value &value)
 {
   int id = get_id(name);
   if (id >= 0)
-  {
-    values[id].clear();
-    values[id].~Value();
-    new (&values[id]) Block::Value(value);
-  }
+    values[id].copy(value);
   else
     add_value(name, value);
 }
@@ -1919,17 +1936,30 @@ void Block::add_detalization(const Block &det)
 
 void Block::copy(const Block *b)
 {
+  if (b == this)
+    return;
+  clear();
+  if (!b)
+    return;
   names = b->names;
   values.resize(b->values.size());
   for (int i = 0; i < b->names.size(); i++)
     values[i].copy(b->values[i]);
 }
 
+Block::Block(const Block &b)
+{
+  copy(&b);
+}
+Block::Block(Block &&b) noexcept
+  : names(std::move(b.names)), values(std::move(b.values))
+{
+}
 Block::~Block()
 {
   clear();
 }
-Block &Block::operator=(Block &b)
+Block &Block::operator=(const Block &b)
 {
   if (this != &b)
   {
@@ -1938,7 +1968,7 @@ Block &Block::operator=(Block &b)
   }
   return *this;
 }
-Block &Block::operator=(Block &&b)
+Block &Block::operator=(Block &&b) noexcept
 {
   if (this != &b)
   {

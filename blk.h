@@ -77,7 +77,7 @@ struct Block
       type = v.type;
       if (type == ValueType::INT)
         i = v.i;
-      if (type == ValueType::UINT64)
+      else if (type == ValueType::UINT64)
         u = v.u;
       else if (type == ValueType::BOOL)
         b = v.b;
@@ -108,11 +108,14 @@ struct Block
     }
     void copy(const Value &v)
     {
+      if (this == &v)
+        return;
+        
       clear();
       type = v.type;
       if (type == ValueType::INT)
         i = v.i;
-      if (type == ValueType::UINT64)
+      else if (type == ValueType::UINT64)
         u = v.u;
       else if (type == ValueType::BOOL)
         b = v.b;
@@ -183,9 +186,12 @@ struct Block
   int size() const;
   void clear();
   void copy(const Block *b);
+  Block() = default;
+  Block(const Block &b);
+  Block(Block &&b) noexcept;
   ~Block();
-  Block &operator=(Block &b);
-  Block &operator=(Block &&b);
+  Block &operator=(const Block &b);
+  Block &operator=(Block &&b) noexcept;
   bool has_tag(const std::string &name) const;
   int get_id(const std::string &name) const;
   int get_next_id(const std::string &name, int pos) const;
