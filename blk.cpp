@@ -158,7 +158,7 @@ static bool is_empty(const char c)
     }
   }
 
-  return (c == ' ' || c == '\n' || c == '\t');
+  return (c == ' ' || c == '\n' || c == '\r' || c == '\t');
 }
 static bool is_div(const char c)
 {
@@ -375,12 +375,13 @@ static std::string save_string(const std::string &s)
         break;
       }
     }
-    if (!found && s[i] < 32)
+    uint8_t ch = static_cast<uint8_t>(s[i]);
+    if (!found && (ch < 32 || ch == 0x7F))
     {
       res.push_back('\\');
       res.push_back('x');
-      res.push_back(hex_chars[(uint8_t)s[i] / 16]);
-      res.push_back(hex_chars[(uint8_t)s[i] % 16]);
+      res.push_back(hex_chars[ch / 16]);
+      res.push_back(hex_chars[ch % 16]);
     }
     else if (!found)
       res.push_back(s[i]);
