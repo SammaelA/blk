@@ -1921,16 +1921,13 @@ void Block::add_detalization(const Block &det)
       values.emplace_back();
       values.back().copy(det.values[i]);
     }
-    else if (values[id].type == det.get_type(i))
+    else if (values[id].type == ValueType::BLOCK)
     {
-      if (values[id].type == ValueType::BLOCK)
-      {
-        if (values[id].bl && det.values[i].bl)
-          values[id].bl->add_detalization(*(det.values[i].bl));
-      }
-      else
-        values[id].copy(det.values[i]);
+      if (values[id].bl && det.values[i].bl)
+        values[id].bl->add_detalization(*(det.values[i].bl));
     }
+    else
+      values[id].copy(det.values[i]);
   }
 }
 
